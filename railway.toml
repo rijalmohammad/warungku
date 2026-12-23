@@ -1,0 +1,9 @@
+[deploy]
+startCommand = "npx prisma migrate deploy --schema server/prisma/schema.prisma && npx tsx server/prisma/seed.ts && node server/dist/main.js"
+healthcheckPath = "/readyz"
+healthcheckTimeout = 120
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 10
+
+[deploy.metrics]
+enabled = false
