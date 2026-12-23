@@ -1,1 +1,11 @@
 .DS_Store
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+.vite/
+server/prisma/*.db
+server/prisma/*.db-journal

@@ -1,0 +1,20 @@
+{
+  "app": {
+    "name": "WarungKu",
+    "tagline": "One app, many warungs."
+  },
+  "landing": {
+    "title": "Foundation is ready",
+    "body": "The application shell, product configuration, and database are in place. Login, menu, and orders arrive in the next phase."
+  },
+  "error": {
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The address you opened is not available.",
+    "genericTitle": "Something went wrong",
+    "genericBody": "Reload the page. If it still fails, contact the outlet owner.",
+    "reload": "Reload"
+  },
+  "footer": {
+    "version": "Version 0.1.0 — F1"
+  }
+}

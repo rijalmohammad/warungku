@@ -1,0 +1,282 @@
+// Skema WarungKu — seluruh tabel ada di semua produk (ADR-3).
+// Sumber: docs/ARCHITECTURE.md §8 dan docs/API.md §6.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Channel {
+  DINE_IN
+  TAKEAWAY
+  DELIVERY
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS
+  BANK_TRANSFER
+}
+
+enum Role {
+  OWNER
+  CASHIER
+  KITCHEN
+}
+
+enum OrderOrigin {
+  STAFF
+  SELF_ORDER
+}
+
+model Outlet {
+  id          Int      @id @default(1)
+  name        String   @db.VarChar(80)
+  address     String?  @db.VarChar(200)
+  qrisImage   String?
+  bankAccount String?  @db.VarChar(120)
+  timezone    String   @default("Asia/Jakarta") @db.VarChar(64)
+  updatedAt   DateTime @updatedAt
+}
+
+model Staff {
+  id           Int        @id @default(autoincrement())
+  name         String     @db.VarChar(80)
+  email        String     @unique @db.VarChar(120)
+  passwordHash String
+  roles        Role[]
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  sessions     Session[]
+  payments     Payment[]
+  auditLogs    AuditLog[]
+}
+
+model Session {
+  id        String   @id @db.VarChar(64)
+  staffId   Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+
+  @@index([staffId])
+  @@index([expiresAt])
+}
+
+model Category {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique @db.VarChar(80)
+  sortOrder Int        @default(0)
+  menuItems MenuItem[]
+}
+
+model MenuItem {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(80)
+  price        Int
+  description  String?       @db.VarChar(280)
+  photoUrl     String?       @db.VarChar(500)
+  soldOut      Boolean       @default(false)
+  categoryId   Int?
+  deletedAt    DateTime?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  category     Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  optionGroups OptionGroup[]
+  orderItems   OrderItem[]
+
+  @@index([categoryId, name])
+}
+
+model OptionGroup {
+  id          Int            @id @default(autoincrement())
+  menuItemId  Int
+  name        String         @db.VarChar(80)
+  required    Boolean        @default(false)
+  multiChoice Boolean        @default(false)
+  sortOrder   Int            @default(0)
+  menuItem    MenuItem       @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  choices     OptionChoice[]
+
+  @@index([menuItemId, sortOrder])
+}
+
+model OptionChoice {
+  id            Int               @id @default(autoincrement())
+  optionGroupId Int
+  name          String            @db.VarChar(80)
+  priceDelta    Int               @default(0)
+  sortOrder     Int               @default(0)
+  optionGroup   OptionGroup       @relation(fields: [optionGroupId], references: [id], onDelete: Cascade)
+  orderOptions  OrderItemOption[]
+
+  @@index([optionGroupId, sortOrder])
+}
+
+model DiningTable {
+  id        Int      @id @default(autoincrement())
+  number    Int      @unique
+  seats     Int      @default(4)
+  qrToken   String   @unique @db.VarChar(64)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+model Customer {
+  id           Int          @id @default(autoincrement())
+  name         String?      @db.VarChar(80)
+  phone        String       @unique @db.VarChar(20)
+  points       Int          @default(0)
+  createdAt    DateTime     @default(now())
+  orders       Order[]
+  pointEntries PointEntry[]
+}
+
+model Order {
+  id             Int           @id @default(autoincrement())
+  code           String        @db.VarChar(16)
+  day            DateTime      @db.Date
+  channel        Channel
+  origin         OrderOrigin   @default(STAFF)
+  status         OrderStatus   @default(NEW)
+  customerName   String?       @db.VarChar(80)
+  cancelReason   String?       @db.VarChar(140)
+  total          Int
+  pointsRedeemed Int           @default(0)
+  pointsDiscount Int           @default(0)
+  tableId        Int?
+  customerId     Int?
+  paidAt         DateTime?
+  completedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  table          DiningTable?  @relation(fields: [tableId], references: [id], onDelete: SetNull)
+  customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items          OrderItem[]
+  payments       Payment[]
+  delivery       DeliveryInfo?
+  auditLogs      AuditLog[]
+
+  @@unique([day, code])
+  @@index([status, createdAt])
+  @@index([tableId, status])
+  @@index([customerId])
+  @@index([paidAt])
+}
+
+model OrderItem {
+  id         Int               @id @default(autoincrement())
+  orderId    Int
+  menuItemId Int
+  name       String            @db.VarChar(80)
+  quantity   Int
+  unitPrice  Int
+  note       String?           @db.VarChar(140)
+  order      Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem   MenuItem          @relation(fields: [menuItemId], references: [id])
+  options    OrderItemOption[]
+
+  @@index([orderId])
+  @@index([menuItemId])
+}
+
+model OrderItemOption {
+  id          Int           @id @default(autoincrement())
+  orderItemId Int
+  choiceId    Int?
+  name        String        @db.VarChar(80)
+  priceDelta  Int           @default(0)
+  orderItem   OrderItem     @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  choice      OptionChoice? @relation(fields: [choiceId], references: [id], onDelete: SetNull)
+
+  @@index([orderItemId])
+}
+
+model DeliveryInfo {
+  id            Int    @id @default(autoincrement())
+  orderId       Int    @unique
+  recipientName String @db.VarChar(80)
+  phone         String @db.VarChar(20)
+  address       String @db.VarChar(200)
+  fee           Int    @default(0)
+  order         Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Payment {
+  id           Int           @id @default(autoincrement())
+  orderId      Int
+  method       PaymentMethod
+  amount       Int
+  cashReceived Int?
+  senderName   String?       @db.VarChar(80)
+  paidAt       DateTime      @default(now())
+  staffId      Int
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  staff        Staff         @relation(fields: [staffId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([paidAt])
+}
+
+model PointEntry {
+  id         Int      @id @default(autoincrement())
+  customerId Int
+  points     Int
+  reason     String   @db.VarChar(120)
+  orderId    Int?
+  createdAt  DateTime @default(now())
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId, createdAt])
+}
+
+/// Infrastruktur — tidak terlihat pengguna (ARCHITECTURE.md §8.1).
+model OrderCodeCounter {
+  day     DateTime @id @db.Date
+  lastSeq Int
+}
+
+model IdempotencyKey {
+  key            String   @id @db.VarChar(128)
+  endpoint       String   @db.VarChar(120)
+  requestHash    String   @db.VarChar(64)
+  responseStatus Int
+  responseBody   Json
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  staffId   Int?
+  orderId   Int?
+  action    String   @db.VarChar(80)
+  detail    Json?
+  createdAt DateTime @default(now())
+  staff     Staff?   @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  order     Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([orderId])
+}
+
+model Setting {
+  key       String   @id @db.VarChar(80)
+  value     Json
+  updatedAt DateTime @updatedAt
+}

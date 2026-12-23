@@ -1,0 +1,18 @@
+{
+  "product": "Cloud Kitchen",
+  "version": 1,
+  "outletTz": "Asia/Jakarta",
+  "features": {
+    "menuCategories": true,
+    "itemOptions": false,
+    "channels": ["TAKEAWAY", "DELIVERY"],
+    "tableManagement": false,
+    "qrSelfOrder": false,
+    "kitchenDisplay": true,
+    "paymentMethods": ["CASH", "QRIS", "BANK_TRANSFER"],
+    "paymentTiming": "PAY_FIRST",
+    "loyaltyPoints": false,
+    "csvExport": true,
+    "language": "en"
+  }
+}

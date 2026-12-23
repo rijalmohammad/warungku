@@ -1,0 +1,20 @@
+{
+  "app": {
+    "name": "WarungKu",
+    "tagline": "Satu aplikasi, banyak warung."
+  },
+  "landing": {
+    "title": "Fondasi siap",
+    "body": "Kerangka aplikasi, konfigurasi produk, dan basis data sudah terpasang. Login, menu, dan pesanan datang pada fase berikutnya."
+  },
+  "error": {
+    "notFoundTitle": "Halaman tidak ditemukan",
+    "notFoundBody": "Alamat yang Anda buka tidak tersedia.",
+    "genericTitle": "Terjadi kesalahan",
+    "genericBody": "Muat ulang halaman. Bila tetap gagal, hubungi pemilik warung.",
+    "reload": "Muat ulang"
+  },
+  "footer": {
+    "version": "Versi 0.1.0 — F1"
+  }
+}

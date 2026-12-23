@@ -1,0 +1,72 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: warungku
+      POSTGRES_PASSWORD: warungku
+      POSTGRES_DB: warungku
+    ports:
+      - '${DB_PORT:-5432}:5432'
+    volumes:
+      - warungku-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U warungku -d warungku']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Migrasi + seed berjalan sekali sebelum API menerima lalu lintas.
+  seed:
+    image: ${WARUNGKU_IMAGE:-warungku:local}
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://warungku:warungku@db:5432/warungku?schema=public
+      PRODUCT_CONFIG_PATH: /config/kafe-dinein.json
+      OWNER_EMAIL: ${OWNER_EMAIL:-owner@warungku.local}
+      OWNER_NAME: ${OWNER_NAME:-Pemilik Warung}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:-warungku123}
+    volumes:
+      - ./config/products/kafe-dinein.json:/config/kafe-dinein.json:ro
+    command:
+      [
+        'sh',
+        '-c',
+        'npx prisma migrate deploy --schema server/prisma/schema.prisma && npx tsx server/prisma/seed.ts',
+      ]
+    restart: 'no'
+
+  api:
+    image: ${WARUNGKU_IMAGE:-warungku:local}
+    build: .
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://warungku:warungku@db:5432/warungku?schema=public
+      PRODUCT_CONFIG_PATH: /config/kafe-dinein.json
+      SESSION_SECRET: ${SESSION_SECRET:-dev-only-change-me-32-bytes-random}
+      OUTLET_TZ: Asia/Jakarta
+      PORT: '8080'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - '8080:8080'
+    volumes:
+      - ./config/products/kafe-dinein.json:/config/kafe-dinein.json:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/readyz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  warungku-db:
