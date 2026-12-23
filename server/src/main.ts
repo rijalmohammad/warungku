@@ -64,6 +64,7 @@ async function main(): Promise<void> {
         return false;
       }
     },
+    prisma,
   });
 
   const server = app.listen(port, () => {
