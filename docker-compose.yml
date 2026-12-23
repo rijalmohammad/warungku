@@ -55,6 +55,7 @@ services:
       - '8080:8080'
     volumes:
       - ./config/products/kafe-dinein.json:/config/kafe-dinein.json:ro
+    command: ['sh', 'docker-entrypoint.sh']
     healthcheck:
       test:
         [

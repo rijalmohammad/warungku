@@ -33,6 +33,10 @@ COPY --from=build /app/server/prisma ./server/prisma
 COPY --from=build /app/web/dist ./web/dist
 COPY --from=build /app/config ./config
 
+# Startup script: migrations + seed + server
+COPY docker-entrypoint.sh ./docker-entrypoint.sh
+RUN chmod +x docker-entrypoint.sh
+
 USER node
 EXPOSE 8080
-CMD ["node", "server/dist/main.js"]
+CMD ["sh", "docker-entrypoint.sh"]
