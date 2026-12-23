@@ -27,9 +27,8 @@ async function main(): Promise<void> {
   }
 
   // 2. Muat + validasi konfigurasi produk sebelum mendengarkan port (FR-CFG-01).
-  const configPath = path.resolve(
-    process.env.PRODUCT_CONFIG_PATH ?? 'config/products/kafe-dinein.json',
-  );
+  const configPathRaw = process.env.PRODUCT_CONFIG_PATH ?? 'config/products/kafe-dinein.json';
+  const configPath = path.resolve(configPathRaw.trim() || 'config/products/kafe-dinein.json');
   let config;
   try {
     config = loadProductConfig(configPath, { outletTz: process.env.OUTLET_TZ });

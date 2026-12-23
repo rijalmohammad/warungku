@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import type { ZodIssue } from 'zod';
 import { isTimeZone, productConfigSchema } from './schema.js';
 import { validateRules } from './rules.js';
@@ -76,8 +76,16 @@ export function loadProductConfig(
 
 function readConfigFile(filePath: string): string {
   try {
+    const stat = statSync(filePath);
+    if (stat.isDirectory()) {
+      throw new ConfigError([
+        `Path konfigurasi adalah direktori, bukan file: ${filePath}. ` +
+          `Isi PRODUCT_CONFIG_PATH dengan path file, mis. config/products/kafe-dinein.json`,
+      ]);
+    }
     return readFileSync(filePath, 'utf8');
-  } catch {
+  } catch (error) {
+    if (error instanceof ConfigError) throw error;
     throw new ConfigError([`Tidak dapat membaca file konfigurasi: ${filePath}`]);
   }
 }
